@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>จองตั๋ว</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #0f172a;
+      --primary-hover: #1e293b;
+      --accent: #0284c7;
+      --accent-soft: #f0f9ff;
+      --danger: #dc2626;
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Prompt', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .btn-config {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.78rem;
+      padding: 6px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-config:hover {
+      color: var(--text);
+      border-color: #cbd5e1;
+      background: #f8fafc;
+    }
+
+    .ticket-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .ticket-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fafbfc;
+    }
+
+    .ticket-name {
+      font-weight: 600;
+      font-size: 1rem;
+    }
+
+    .ticket-price {
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1.15rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.15s ease;
+    }
+
+    .step-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .qty-input {
+      width: 44px;
+      text-align: center;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      -moz-appearance: textfield;
+    }
+
+    .qty-input::-webkit-outer-spin-button,
+    .qty-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .total-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      border: 1px solid #bae6fd;
+      margin-bottom: 16px;
+    }
+
+    .total-label {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .total-amount {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 14px;
+      background: var(--primary);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .error-text {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--danger);
+      min-height: 20px;
+      text-align: center;
+    }
+
+    /* Modal ตั้งค่า Google Sheets Webhook */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      border: 1px solid var(--line);
+    }
+
+    .modal h2 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+    }
+
+    .modal p {
+      margin: 0 0 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .modal input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .btn-save {
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="top-bar">
+      <h1 class="title">จองตั๋ว</h1>
+      <button type="button" class="btn-config" id="openConfigBtn">ตั้งค่าชีต</button>
+    </div>
+
+    <form id="orderForm">
+      <div class="ticket-list">
+        <div class="ticket-item">
+          <div>
+            <div class="ticket-name">ตั๋วผู้ใหญ่</div>
+            <div class="ticket-price">50 บาท / คน</div>
+          </div>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-target="adultQty" data-delta="-1" aria-label="ลดจำนวนตั๋วผู้ใหญ่">−</button>
+            <input type="number" id="adultQty" class="qty-input" value="0" min="0" max="999" inputmode="numeric" />
+            <button type="button" class="step-btn" data-target="adultQty" data-delta="1" aria-label="เพิ่มจำนวนตั๋วผู้ใหญ่">+</button>
+          </div>
+        </div>
+
+        <div class="ticket-item">
+          <div>
+            <div class="ticket-name">ตั๋วเด็ก</div>
+            <div class="ticket-price">30 บาท / คน</div>
+          </div>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-target="childQty" data-delta="-1" aria-label="ลดจำนวนตั๋วเด็ก">−</button>
+            <input type="number" id="childQty" class="qty-input" value="0" min="0" max="999" inputmode="numeric" />
+            <button type="button" class="step-btn" data-target="childQty" data-delta="1" aria-label="เพิ่มจำนวนตั๋วเด็ก">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="total-box">
+        <span class="total-label">ยอดชำระทั้งหมด</span>
+        <span class="total-amount" id="totalAmount">0 บาท</span>
+      </div>
+
+      <button type="submit" class="btn-submit" id="submitBtn" disabled>สั่งซื้อ</button>
+      <div class="error-text" id="errorText"></div>
+    </form>
+  </main>
+
+  <div class="modal-backdrop" id="configModal" aria-hidden="true">
+    <div class="modal">
+      <h2>ตั้งค่า Google Sheets Webhook</h2>
+      <p>วางลิงก์ Web app URL จาก Google Apps Script (ที่ลงท้ายด้วย /exec) เพื่อส่งข้อมูลคำสั่งซื้อเมื่อกดสั่งซื้อ</p>
+      <input type="url" id="webhookInput" placeholder="https://script.google.com/macros/s/.../exec" />
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="closeConfigBtn">ยกเลิก</button>
+        <button type="button" class="btn-save" id="saveConfigBtn">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PRICE_ADULT = 50;
+    const PRICE_CHILD = 30;
+    const STORAGE_KEY = 'ticket_gsheet_webhook_url';
+
+    // สามารถใส่ลิงก์ Web app URL ค่าเริ่มต้นตรงนี้ได้ หรือตั้งค่าผ่านปุ่ม "ตั้งค่าชีต" บนหน้าเว็บ
+    const DEFAULT_WEBHOOK_URL = '';
+
+    const adultInput = document.getElementById('adultQty');
+    const childInput = document.getElementById('childQty');
+    const totalAmountEl = document.getElementById('totalAmount');
+    const submitBtn = document.getElementById('submitBtn');
+    const errorTextEl = document.getElementById('errorText');
+    const orderForm = document.getElementById('orderForm');
+
+    const configModal = document.getElementById('configModal');
+    const openConfigBtn = document.getElementById('openConfigBtn');
+    const closeConfigBtn = document.getElementById('closeConfigBtn');
+    const saveConfigBtn = document.getElementById('saveConfigBtn');
+    const webhookInput = document.getElementById('webhookInput');
+
+    function getWebhookUrl() {
+      return (localStorage.getItem(STORAGE_KEY) || DEFAULT_WEBHOOK_URL || '').trim();
+    }
+
+    function sanitizeQty(val) {
+      const n = parseInt(val, 10);
+      if (Number.isNaN(n) || n < 0) return 0;
+      return Math.min(999, n);
+    }
+
+    function updateSummary() {
+      const adultCount = sanitizeQty(adultInput.value);
+      const childCount = sanitizeQty(childInput.value);
+      adultInput.value = adultCount;
+      childInput.value = childCount;
+
+      const total = adultCount * PRICE_ADULT + childCount * PRICE_CHILD;
+      totalAmountEl.textContent = `${total.toLocaleString('th-TH')} บาท`;
+      submitBtn.disabled = adultCount + childCount === 0;
+
+      document.querySelectorAll('.step-btn').forEach((btn) => {
+        const targetId = btn.getAttribute('data-target');
+        const delta = parseInt(btn.getAttribute('data-delta'), 10);
+        const currentVal = sanitizeQty(document.getElementById(targetId).value);
+        if (delta < 0) {
+          btn.disabled = currentVal <= 0;
+        } else {
+          btn.disabled = currentVal >= 999;
+        }
+      });
+    }
+
+    document.querySelectorAll('.step-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-target');
+        const delta = parseInt(btn.getAttribute('data-delta'), 10);
+        const input = document.getElementById(targetId);
+        input.value = sanitizeQty(input.value) + delta;
+        errorTextEl.textContent = '';
+        updateSummary();
+      });
+    });
+
+    [adultInput, childInput].forEach((input) => {
+      input.addEventListener('input', () => {
+        errorTextEl.textContent = '';
+        updateSummary();
+      });
+    });
+
+    openConfigBtn.addEventListener('click', () => {
+      webhookInput.value = getWebhookUrl();
+      configModal.classList.add('open');
+      configModal.setAttribute('aria-hidden', 'false');
+    });
+
+    closeConfigBtn.addEventListener('click', () => {
+      configModal.classList.remove('open');
+      configModal.setAttribute('aria-hidden', 'true');
+    });
+
+    saveConfigBtn.addEventListener('click', () => {
+      const url = webhookInput.value.trim();
+      if (url) {
+        localStorage.setItem(STORAGE_KEY, url);
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+      errorTextEl.textContent = '';
+      configModal.classList.remove('open');
+      configModal.setAttribute('aria-hidden', 'true');
+    });
+
+    orderForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorTextEl.textContent = '';
+
+      const adultCount = sanitizeQty(adultInput.value);
+      const childCount = sanitizeQty(childInput.value);
+      const totalPax = adultCount + childCount;
+      const amount = adultCount * PRICE_ADULT + childCount * PRICE_CHILD;
+
+      if (totalPax === 0) return;
+
+      const webhookUrl = getWebhookUrl();
+      if (!webhookUrl) {
+        errorTextEl.textContent = 'กรุณากดปุ่ม "ตั้งค่าชีต" แล้วใส่ลิงก์ Google Apps Script ก่อนครับ';
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'กำลังส่งข้อมูล...';
+
+      const payload = {
+        orderId: `ORD-${Date.now()}`,
+        paidAt: new Date().toISOString(),
+        adultCount,
+        childCount,
+        totalPax,
+        amount,
+        status: 'PAID'
+      };
+
+      try {
+        await fetch(webhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        window.location.reload();
+      } catch (err) {
+        errorTextEl.textContent = 'ส่งข้อมูลไม่สำเร็จ กรุณาตรวจสอบลิงก์ชีตอีกครั้ง';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'สั่งซื้อ';
+      }
+    });
+
+    updateSummary();
+  </script>
+</body>
+</html>
