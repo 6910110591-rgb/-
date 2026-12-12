@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ซื้อตั๋ว — ตั๋วผู้ใหญ่ 50 บาท และตั๋วเด็ก 30 บาท</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    body {
+      background-color: #f8fafc;
+      background-image:
+        radial-gradient(at 15% 10%, rgba(79, 70, 229, 0.08) 0px, transparent 45%),
+        radial-gradient(at 85% 15%, rgba(14, 165, 233, 0.08) 0px, transparent 45%);
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-indigo-600 selection:text-white">
+  <!-- แถบด้านบนแบบเรียบง่าย พร้อมปุ่มตั้งค่า Google Sheets Webhook -->
+  <header class="w-full max-w-2xl mx-auto px-4 sm:px-6 pt-5 pb-2 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+        </svg>
+      </div>
+      <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">ซื้อตั๋ว</h1>
+    </div>
+
+    <button
+      id="openWebhookBtn"
+      type="button"
+      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200/90 shadow-2xs transition cursor-pointer"
+    >
+      <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+      <span>ตั้งค่า Google Sheets</span>
+    </button>
+  </header>
+
+  <!-- กล่องหลัก: เลือกประเภทและจำนวนตั๋วเท่านั้น -->
+  <main class="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-4 sm:py-6 flex items-center">
+    <div class="w-full bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-7 space-y-5">
+      <div id="ticketTypesList" class="space-y-3.5"></div>
+
+      <!-- ยอดรวม -->
+      <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 flex items-center justify-between gap-4">
+        <div>
+          <div class="text-xs text-slate-500">จำนวนรวม</div>
+          <div id="totalPaxDisplay" class="text-base sm:text-lg font-bold text-slate-900 tabular-nums">0 คน</div>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-slate-500">ยอดเงินรวม</div>
+          <div id="totalAmountDisplay" class="text-xl sm:text-2xl font-extrabold text-indigo-600 tabular-nums">฿0</div>
+        </div>
+      </div>
+
+      <!-- แจ้งเตือนสั้น ๆ กรณีไม่ได้เลือกจำนวนหรือ URL ยังไม่ได้ตั้งค่า -->
+      <div id="formNotice" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200"></div>
+
+      <!-- ปุ่มสั่งซื้อ -->
+      <button
+        id="submitOrderBtn"
+        type="button"
+        class="w-full py-3.5 sm:py-4 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md shadow-indigo-600/20 transition flex items-center justify-center gap-2 disabled:opacity-45 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer"
+      >
+        <span id="submitBtnText">สั่งซื้อตั๋ว (฿0)</span>
+      </button>
+    </div>
+  </main>
+
+  <footer class="w-full max-w-2xl mx-auto px-4 sm:px-6 pb-5 pt-2 text-center text-xs text-slate-400">
+    ตั๋วผู้ใหญ่ 50 บาท · ตั๋วเด็ก 30 บาท
+  </footer>
+
+  <!-- โมดอลตั้งค่า Google Sheets Webhook URL -->
+  <div id="webhookModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="webhookModalTitle">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 id="webhookModalTitle" class="text-lg font-extrabold text-slate-900">ตั้งค่า Google Sheets Webhook</h2>
+          <p class="text-xs text-slate-500 mt-1">ใส่ Web App URL ของ Google Apps Script เพื่อรับข้อมูลคำสั่งซื้อ</p>
+        </div>
+        <button id="closeWebhookBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer" aria-label="ปิดหน้าต่าง">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="webhookUrlInput" class="block text-xs font-bold text-slate-700 mb-1.5">Google Apps Script Web App URL</label>
+          <input
+            id="webhookUrlInput"
+            type="url"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+          />
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+          <input id="webhookNoCorsCheckbox" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <span>ส่งแบบ <code class="font-mono bg-slate-100 px-1 py-0.5 rounded">no-cors</code> (สำหรับ Google Apps Script)</span>
+        </label>
+
+        <div id="modalNotice" class="hidden rounded-xl px-3 py-2 text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200"></div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <button id="clearWebhookBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+          ล้าง URL
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="cancelWebhookBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+            ยกเลิก
+          </button>
+          <button id="saveWebhookBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition cursor-pointer">
+            บันทึก
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TICKET_TYPES = [
+      { id: 'adult', name: 'ตั๋วผู้ใหญ่', price: 50 },
+      { id: 'child', name: 'ตั๋วเด็ก', price: 30 }
+    ];
+
+    const STORAGE_KEYS = {
+      WEBHOOK_URL: 'ticket_gsheet_webhook_url_v1',
+      WEBHOOK_NO_CORS: 'ticket_gsheet_webhook_nocors_v1',
+      PENDING_QUEUE: 'ticket_gsheet_pending_queue_v1'
+    };
+
+    const state = {
+      quantities: {
+        adult: 0,
+        child: 0
+      },
+      webhookUrl: '',
+      webhookNoCors: true,
+      isSubmitting: false
+    };
+
+    function formatCurrency(amount) {
+      return '฿' + Number(amount || 0).toLocaleString('th-TH');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function setFormNotice(message) {
+      const el = document.getElementById('formNotice');
+      if (!el) return;
+      if (!message) {
+        el.textContent = '';
+        el.classList.add('hidden');
+        return;
+      }
+      el.textContent = message;
+      el.classList.remove('hidden');
+    }
+
+    function setModalNotice(message) {
+      const el = document.getElementById('modalNotice');
+      if (!el) return;
+      if (!message) {
+        el.textContent = '';
+        el.classList.add('hidden');
+        return;
+      }
+      el.textContent = message;
+      el.classList.remove('hidden');
+    }
+
+    function loadSettings() {
+      try {
+        state.webhookUrl = localStorage.getItem(STORAGE_KEYS.WEBHOOK_URL) || '';
+        const noCorsSaved = localStorage.getItem(STORAGE_KEYS.WEBHOOK_NO_CORS);
+        state.webhookNoCors = noCorsSaved === null ? true : noCorsSaved === 'true';
+      } catch (err) {
+        console.error('โหลดการตั้งค่าไม่สำเร็จ:', err);
+      }
+    }
+
+    function getPendingQueue() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.PENDING_QUEUE);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function savePendingQueue(queue) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PENDING_QUEUE, JSON.stringify(queue));
+      } catch (err) {
+        console.error('บันทึกคิวสำรองไม่สำเร็จ:', err);
+      }
+    }
+
+    function enqueueOrderBackup(payload, reason) {
+      const queue = getPendingQueue();
+      queue.push({
+        queuedAt: new Date().toISOString(),
+        reason: reason || 'NO_WEBHOOK_OR_ERROR',
+        payload
+      });
+      savePendingQueue(queue);
+    }
+
+    function getSelectionSummary() {
+      let totalPax = 0;
+      let totalAmount = 0;
+      const items = [];
+
+      for (const ticket of TICKET_TYPES) {
+        const qty = Math.max(0, parseInt(state.quantities[ticket.id], 10) || 0);
+        const subtotal = qty * ticket.price;
+        totalPax += qty;
+        totalAmount += subtotal;
+        if (qty > 0) {
+          items.push({
+            ticketType: ticket.name,
+            ticketId: ticket.id,
+            unitPrice: ticket.price,
+            quantity: qty,
+            subtotal
+          });
+        }
+      }
+
+      return {
+        adultCount: Math.max(0, parseInt(state.quantities.adult, 10) || 0),
+        childCount: Math.max(0, parseInt(state.quantities.child, 10) || 0),
+        totalPax,
+        totalAmount,
+        items
+      };
+    }
+
+    function renderTicketRows() {
+      const container = document.getElementById('ticketTypesList');
+      if (!container) return;
+
+      container.innerHTML = TICKET_TYPES.map((ticket) => {
+        const qty = Number(state.quantities[ticket.id] || 0);
+        const subtotal = qty * ticket.price;
+
+        return `
+          <div class="rounded-2xl border border-slate-200/90 bg-slate-50/50 p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-bold text-base text-slate-900">${escapeHtml(ticket.name)}</div>
+              <div class="text-xs sm:text-sm text-slate-500 tabular-nums mt-0.5">
+                ${formatCurrency(ticket.price)} / คน${qty > 0 ? ` · รวม ${formatCurrency(subtotal)}` : ''}
+              </div>
+            </div>
+
+            <div class="inline-flex items-center rounded-xl border border-slate-200 bg-white p-1 shrink-0">
+              <button
+                type="button"
+                data-action="decrement"
+                data-ticket-id="${escapeHtml(ticket.id)}"
+                aria-label="ลดจำนวน${escapeHtml(ticket.name)}"
+                class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-100 active:scale-95 disabled:opacity-35 disabled:pointer-events-none font-bold text-base transition cursor-pointer"
+                ${qty <= 0 ? 'disabled' : ''}
+              >
+                −
+              </button>
+              <input
+                type="number"
+                min="0"
+                max="999"
+                value="${qty}"
+                data-ticket-input="${escapeHtml(ticket.id)}"
+                aria-label="จำนวน${escapeHtml(ticket.name)}"
+                class="w-12 h-9 text-center text-sm font-extrabold text-slate-900 bg-transparent focus:outline-none tabular-nums"
+              />
+              <button
+                type="button"
+                data-action="increment"
+                data-ticket-id="${escapeHtml(ticket.id)}"
+                aria-label="เพิ่มจำนวน${escapeHtml(ticket.name)}"
+                class="w-9 h-9 rounded-lg flex items-center justify-center text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 font-bold text-base transition cursor-pointer"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('button[data-action]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-ticket-id');
+          const action = btn.getAttribute('data-action');
+          const current = Number(state.quantities[id] || 0);
+          const next = action === 'increment' ? Math.min(999, current + 1) : Math.max(0, current - 1);
+          updateQuantity(id, next);
+        });
+      });
+
+      container.querySelectorAll('input[data-ticket-input]').forEach((input) => {
+        input.addEventListener('change', () => {
+          const id = input.getAttribute('data-ticket-input');
+          const parsed = parseInt(input.value, 10);
+          const next = Number.isNaN(parsed) ? 0 : Math.min(999, Math.max(0, parsed));
+          updateQuantity(id, next);
+        });
+      });
+    }
+
+    function updateQuantity(ticketId, value) {
+      if (!(ticketId in state.quantities)) return;
+      state.quantities[ticketId] = value;
+      setFormNotice('');
+      renderTicketRows();
+      renderTotals();
+    }
+
+    function renderTotals() {
+      const { totalPax, totalAmount } = getSelectionSummary();
+      const paxEl = document.getElementById('totalPaxDisplay');
+      const amountEl = document.getElementById('totalAmountDisplay');
+      const submitBtn = document.getElementById('submitOrderBtn');
+      const submitText = document.getElementById('submitBtnText');
+
+      if (paxEl) {
+        paxEl.textContent = `${totalPax.toLocaleString('th-TH')} คน`;
+      }
+      if (amountEl) {
+        amountEl.textContent = formatCurrency(totalAmount);
+      }
+      if (submitText) {
+        submitText.textContent = state.isSubmitting
+          ? 'กำลังส่งข้อมูล...'
+          : `สั่งซื้อตั๋ว (${formatCurrency(totalAmount)})`;
+      }
+      if (submitBtn) {
+        submitBtn.disabled = totalPax <= 0 || state.isSubmitting;
+      }
+    }
+
+    function generateOrderId() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      return `TKT-${y}${m}${d}-${rand}`;
+    }
+
+    /**
+     * ส่งข้อมูลไปยัง Google Sheets Webhook URL โดยรองรับทั้ง no-cors และมาตรฐาน POST พร้อม fallback
+     */
+    async function dispatchToGoogleSheets(payload) {
+      const url = (state.webhookUrl || '').trim();
+      if (!url) {
+        enqueueOrderBackup(payload, 'WEBHOOK_URL_NOT_CONFIGURED');
+        return { ok: false, reason: 'NO_URL' };
+      }
+
+      const sendWithMode = async (mode) => {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
+
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            mode,
+            headers: {
+              'Content-Type': 'text/plain;charset=utf-8'
+            },
+            body: JSON.stringify(payload),
+            signal: controller ? controller.signal : undefined
+          });
+
+          if (timer) clearTimeout(timer);
+
+          if (mode === 'no-cors' || response.type === 'opaque') {
+            return { ok: true };
+          }
+          return { ok: response.ok, status: response.status };
+        } catch (err) {
+          if (timer) clearTimeout(timer);
+          throw err;
+        }
+      };
+
+      try {
+        if (state.webhookNoCors) {
+          await sendWithMode('no-cors');
+          return { ok: true };
+        }
+
+        const primaryRes = await sendWithMode('cors');
+        if (primaryRes.ok) {
+          return { ok: true };
+        }
+
+        await sendWithMode('no-cors');
+        return { ok: true };
+      } catch (err) {
+        if (!state.webhookNoCors) {
+          try {
+            await sendWithMode('no-cors');
+            return { ok: true };
+          } catch (_) {
+            // ตกลงสู่คิวสำรองด้านล่าง
+          }
+        }
+        enqueueOrderBackup(payload, err?.message || 'FETCH_FAILED');
+        return { ok: false, reason: 'NETWORK_ERROR' };
+      }
+    }
+
+    function resetPageCleanly() {
+      state.quantities = { adult: 0, child: 0 };
+      state.isSubmitting = false;
+      window.location.replace(window.location.href);
+    }
+
+    async function handleOrderSubmit() {
+      if (state.isSubmitting) return;
+
+      const summary = getSelectionSummary();
+      if (summary.totalPax <= 0) {
+        setFormNotice('กรุณาเลือกจำนวนตั๋วผู้ใหญ่หรือตั๋วเด็กอย่างน้อย 1 คน');
+        return;
+      }
+
+      state.isSubmitting = true;
+      setFormNotice('');
+      renderTotals();
+
+      const payload = {
+        orderId: generateOrderId(),
+        paidAt: new Date().toISOString(),
+        adultCount: summary.adultCount,
+        childCount: summary.childCount,
+        totalPax: summary.totalPax,
+        amount: summary.totalAmount,
+        status: 'PAID',
+        items: summary.items
+      };
+
+      await dispatchToGoogleSheets(payload);
+      resetPageCleanly();
+    }
+
+    function openWebhookModal() {
+      const modal = document.getElementById('webhookModal');
+      const urlInput = document.getElementById('webhookUrlInput');
+      const noCorsCb = document.getElementById('webhookNoCorsCheckbox');
+      if (!modal) return;
+
+      setModalNotice('');
+      if (urlInput) urlInput.value = state.webhookUrl;
+      if (noCorsCb) noCorsCb.checked = state.webhookNoCors;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeWebhookModal() {
+      const modal = document.getElementById('webhookModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function bindEvents() {
+      document.getElementById('submitOrderBtn')?.addEventListener('click', handleOrderSubmit);
+
+      document.getElementById('openWebhookBtn')?.addEventListener('click', openWebhookModal);
+      document.getElementById('closeWebhookBtn')?.addEventListener('click', closeWebhookModal);
+      document.getElementById('cancelWebhookBtn')?.addEventListener('click', closeWebhookModal);
+
+      document.getElementById('clearWebhookBtn')?.addEventListener('click', () => {
+        const urlInput = document.getElementById('webhookUrlInput');
+        if (urlInput) urlInput.value = '';
+        setModalNotice('');
+      });
+
+      document.getElementById('saveWebhookBtn')?.addEventListener('click', () => {
+        const urlInput = document.getElementById('webhookUrlInput');
+        const noCorsCb = document.getElementById('webhookNoCorsCheckbox');
+        const nextUrl = (urlInput?.value || '').trim();
+
+        if (nextUrl && !/^https?:\/\//i.test(nextUrl)) {
+          setModalNotice('กรุณากรอก URL ที่ขึ้นต้นด้วย http:// หรือ https://');
+          return;
+        }
+
+        state.webhookUrl = nextUrl;
+        state.webhookNoCors = Boolean(noCorsCb?.checked);
+
+        try {
+          localStorage.setItem(STORAGE_KEYS.WEBHOOK_URL, state.webhookUrl);
+          localStorage.setItem(STORAGE_KEYS.WEBHOOK_NO_CORS, String(state.webhookNoCors));
+        } catch (err) {
+          console.error('บันทึก Webhook URL ไม่สำเร็จ:', err);
+        }
+
+        closeWebhookModal();
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSettings();
+      renderTicketRows();
+      renderTotals();
+      bindEvents();
+    });
+  </script>
+</body>
+</html>
